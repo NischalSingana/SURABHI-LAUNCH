@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: "Clash Display", "Satoshi", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, sans-serif;
+  --surabhi-dark: #0a0a0b;
+  --surabhi-surface: #141416;
+  --surabhi-red: #dc2626;
+  --surabhi-orange: #ea580c;
+  --surabhi-ember: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--surabhi-dark);
+  color: #fafafa;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Canvas container for R3F - no pointer events on UI overlay */
+.canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.loader-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.loader-ui > * {
+  pointer-events: auto;
+}
