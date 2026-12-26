@@ -1,0 +1,135 @@
+.reg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(75% 95% at 50% 62%, #196751 0%, #155442 32%, #0f3b2e 62%, #07201a 100%);
+  color: theme('colors.surabhi.cream');
+}
+.reg__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.reg[data-drawn] .reg__canvas { opacity: 1; }
+
+/* ---------- the title above the deck: before the show, and after it ---------- */
+.reg__card {
+  position: absolute;
+  inset: 0 0 auto;
+  width: min(88vw, 60rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.reg__card--open { transition: opacity 0.4s ease, transform 0.7s cubic-bezier(0.5, 0, 0.9, 0.4), visibility 0s; }
+.reg:not([data-phase='waiting']) .reg__card--open {
+  opacity: 0;
+  transform: translateY(-5svh);
+  visibility: hidden;
+  transition-delay: 0s, 0s, 0.7s;
+}
+.reg__kl { width: clamp(5rem, 11svh, 8.5rem); height: auto; margin-bottom: 2.6svh; }
+.reg__mark { width: min(100%, 72svh, 40rem); margin: 0; }
+.reg__mark img { width: 100%; height: auto; }
+.reg__mark--small { width: min(62%, 38svh, 22rem); }
+.reg__line,
+.reg__headline {
+  margin: 2.4svh 0 0;
+  font-family: theme('fontFamily.display');
+  font-size: clamp(1.6rem, 5svh, 3.25rem);
+  line-height: 1.1;
+  -webkit-text-stroke: 0.02em currentColor;
+  font-variant-numeric: lining-nums;
+  color: theme('colors.surabhi.gold');
+}
+.reg__headline { font-size: min(10.5svh, 7.6vw, 7.5rem); line-height: 1; white-space: nowrap; }
+.reg__when { margin: 1.8svh 0 0; font-size: clamp(1rem, 2.3svh, 1.5rem); }
+.reg__button {
+  display: inline-block;
+  margin-top: 3svh;
+  padding: 1.05em 1.9em 0.81em; /* Utendo sits high on its line */
+  border: 0;
+  border-radius: 2rem 2rem 2rem 0.35rem;
+  background: theme('colors.surabhi.cream');
+  color: theme('colors.surabhi.night');
+  font-size: clamp(1.0625rem, 2.2svh, 1.4rem);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-radius 0.35s ease;
+}
+.reg__button:hover { background: theme('colors.surabhi.gold'); border-radius: 2rem; }
+.reg__actions { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 2rem; }
+.reg__again { padding: 0.75rem 0; font-size: 1.0625rem; font-weight: 700; color: theme('colors.surabhi.gold'); text-decoration: underline; text-underline-offset: 0.25em; }
+.reg__button:focus-visible,
+.reg__again:focus-visible,
+.reg__skip:focus-visible,
+.reg__posters a:focus-visible { outline: 3px solid theme('colors.surabhi.gold'); outline-offset: 4px; }
+
+.reg__card--done > * { animation: reg-rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.reg__card--done > :nth-child(2) { animation-delay: 0.1s; }
+.reg__card--done > :nth-child(3) { animation-delay: 0.25s; }
+.reg__card--done > :nth-child(4) { animation-delay: 0.35s; }
+@keyframes reg-rise { from { opacity: 0; transform: translateY(3svh); } }
+
+/* ---------- the name of the competition on show ---------- */
+.reg__words { position: absolute; transform: translateY(-50%); perspective: 60rem; will-change: transform, opacity; }
+.reg__words h2 {
+  margin: 0;
+  font-family: theme('fontFamily.display');
+  font-weight: 700;
+  line-height: 0.98;
+  -webkit-text-stroke: 0.012em currentColor;
+}
+.reg__word { display: block; white-space: nowrap; transform-style: preserve-3d; }
+.reg__word span { display: inline-block; opacity: 0; will-change: transform; }
+.reg__words p { margin: 0; opacity: 0; }
+.reg__words .reg__kind { margin-top: 2.6svh; font-size: clamp(1.4rem, 5.6svh, 4.2rem); font-weight: 700; line-height: 1.15; }
+.reg__words .reg__about { margin-top: 1.2svh; max-width: 26em; font-size: clamp(1.0625rem, 3.3svh, 2.5rem); line-height: 1.35; }
+.reg[data-upright] .reg__words { text-align: center; }
+.reg[data-upright] .reg__words .reg__kind { margin-top: 1svh; font-size: clamp(1.2rem, 3svh, 2.2rem); }
+.reg[data-upright] .reg__words .reg__about { margin: 0.6svh auto 0; font-size: clamp(1rem, 2.1svh, 1.5rem); }
+
+.reg__skip {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  padding: 0.75rem;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+.reg__skip:hover { opacity: 1; text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* ---------- the finished page: every poster is a link ---------- */
+.reg__posters { margin: 0; padding: 0; list-style: none; animation: reg-in 0.3s ease both; }
+@keyframes reg-in { from { opacity: 0; } }
+.reg__posters li { position: absolute; aspect-ratio: 1000 / 1414; translate: -50% -50%; }
+.reg__posters a {
+  display: block;
+  height: 100%;
+  border-radius: 2.83% / 2%;
+  box-shadow: 0 0.6rem 1.6rem -0.4rem rgba(3, 20, 15, 0.75);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.reg__posters a:hover,
+.reg__posters a:focus-visible { transform: translateY(-5%) scale(1.06); }
+.reg__posters li:has(a:hover), .reg__posters li:has(a:focus-visible) { z-index: 1; }
+.reg__posters img { width: 100%; height: 100%; border-radius: inherit; }
+
+.reg__status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-height: 480px) {
+  .reg__kl { display: none; }
+  .reg__line { margin-top: 1svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg__card--open, .reg__posters a { transition: none; }
+  .reg__card--done > *, .reg__posters { animation: none; }
+}

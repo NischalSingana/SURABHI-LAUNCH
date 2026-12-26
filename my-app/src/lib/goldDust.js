@@ -18,7 +18,7 @@ export function createGoldDust(canvas) {
   };
   resize();
 
-  const specks = Array.from({ length: window.innerWidth < 700 ? 90 : 180 }, () => ({
+  const specks = Array.from({ length: window.innerWidth < 700 ? 90 : 240 }, () => ({
     angle: Math.random() * Math.PI * 2,
     reach: 0.45 + Math.random() * 0.75, // starting distance, as a share of the screen
     turn: 0.8 + Math.random() * 1.6, // how far it travels around the emblem
@@ -34,6 +34,7 @@ export function createGoldDust(canvas) {
       if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
       ctx.clearRect(0, 0, width, height);
       const span = Math.max(width, height);
+      const big = Math.max(1, height / 700); // specks grow with the screen, so they show on a stage wall
       for (const s of specks) {
         const t = Math.min(1, Math.max(0, (progress - s.delay) / (1 - s.delay)));
         if (t === 0) continue;
@@ -46,7 +47,7 @@ export function createGoldDust(canvas) {
         ctx.globalAlpha = Math.min(1, t * 4) * (1 - burst) * 0.9;
         ctx.fillStyle = s.colour;
         ctx.beginPath();
-        ctx.arc(width / 2 + Math.cos(angle) * distance, centreY + Math.sin(angle) * distance, s.size, 0, Math.PI * 2);
+        ctx.arc(width / 2 + Math.cos(angle) * distance, centreY + Math.sin(angle) * distance, s.size * big, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
