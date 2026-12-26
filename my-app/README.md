@@ -79,7 +79,8 @@ All three launches run at the same moment on every screen that has that page ope
 | Trailer | `/trailer` | `/trailer?console` |
 | Registrations | `/registrations` | `/registrations?console` |
 
-- The console has no launch button. Until the launch it shows whether it is in sync and how many screens are connected, and for the trailer and registrations a "Turn on sound" button. Browsers only allow sound after a click, so press it beforehand.
+- The console has no launch button. Until the launch it shows whether it is in sync and how many screens are connected, and a "Turn on sound" button. Browsers only allow sound after a click, so press it beforehand and wait until it says "Sound is on": each soundtrack is worked out on the screen itself, which takes some seconds after the page opens (longest for registrations).
+- The guest's tablet plays the sound too. Mute it if the PC is connected to the speakers.
 - Each launch only starts its own page: launching the website does nothing to screens on `/trailer`.
 - A screen opened or refreshed in the middle joins at the right second.
 - If the server can't be reached when the guest taps, the launch still runs on that screen, but only there.
@@ -87,6 +88,8 @@ All three launches run at the same moment on every screen that has that page ope
 **Stopping other people from launching:** by default anyone who opens one of these pages can press its button, and it starts on every open screen. For the event, set the environment variable `LAUNCH_KEY` (letters and numbers). Then only screens opened with the key can start a launch: `/#<key>`, `/trailer#<key>`, `/registrations#<key>`. Everyone else sees the page without a button, so remove the key after the event if visitors should use the pages themselves.
 
 **How the sync works:** for each launch, `server/launch.js` remembers one thing, the moment it starts, and sends it to every screen. Each screen measures how far its own clock is from the server's (`src/lib/sync.js`) and draws the picture for the current moment. Run a single copy of the server: two copies would not know about each other.
+
+**The sound:** there are no audio files. `src/sound/samples.js` makes the drums, strings and bells, `src/sound/kit.js` is the orchestra and the mixing, and each page has its own score: `src/components/launchSound.js`, `src/trailer/sound.js` and `src/registrations/sound.js`. `src/sound/useSoundtrack.js` plays them in step with the picture.
 
 ## Trailer launch (`/trailer`)
 

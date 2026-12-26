@@ -28,10 +28,10 @@ export const countdownSound = soundtrack(END + 2.4, (k) => {
     const chord = CHORDS[root];
     const last = i === COUNT - 1;
     const length = last ? TL.sink - t : 0.95;
-    k.boom(t, 0.55 + 0.35 * near);
+    k.boom(t, 0.5 + 0.26 * near);
     k.hit('dhol', t, 0.4 + 0.3 * near, { pan: 0.2, rate: 1 + near * 0.12 });
     k.bell(t, 12 + (i % 2 ? 7 : 0), 0.1 + 0.05 * near, { pan: i % 2 ? 0.4 : -0.4 });
-    k.brass(t, [root - 24, root - 12, ...(i > 4 ? [root - 5] : [])], last ? length : 0.6, 0.35 + 0.35 * near, { to: 900 + 1700 * near });
+    k.brass(t, [root - 24, root - 12, ...(i > 4 ? [root - 5] : [])], last ? length : 0.6, 0.32 + 0.22 * near, { to: 900 + 1700 * near });
     k.strings(t, chord.map((s) => s + 12), length, 0.12 + 0.26 * near, { attack: 0.2, release: 0.12, from: 700 + 1500 * near, to: 1200 + 4200 * near });
     if (i >= 5) k.choir(t, chord.map((s) => s + 12), length, 0.16 + 0.1 * (i - 5), { attack: 0.18, release: 0.2 });
     // bows and a clock, twice as fast from "5"
@@ -44,13 +44,13 @@ export const countdownSound = soundtrack(END + 2.4, (k) => {
     }
     // a heartbeat in the last five, then the drums run
     if (i >= COUNT - 5 && !last) { k.hit('kick', t + 0.5, 0.5); k.hit('kick', t + 0.66, 0.32); k.hit('taiko', t + 0.5, 0.26 + 0.05 * (i - 5)); }
-    if (i >= COUNT - 3) for (const n of [0.25, 0.375, 0.625, 0.75, 0.875]) if (t + n < TL.sink) k.hit('taiko', t + n, 0.22 + 0.24 * n, { rate: 1.18 + n * 0.25, pan: n > 0.5 ? 0.35 : -0.35 });
+    if (i >= COUNT - 3) for (const n of [0.25, 0.375, 0.625, 0.75, 0.875]) if (t + n < TL.sink) k.hit('taiko', t + n, 0.16 + 0.18 * n, { rate: 1.18 + n * 0.25, pan: n > 0.5 ? 0.35 : -0.35 });
   }
 
   // --- the rise, and the held breath
   k.riser(TL.zero - 4, TL.sink, 0.62);
-  k.into('crash', TL.zero, 0.75, { length: TL.zero - TL.sink });
-  k.into('gong', TL.zero, 0.5, { length: TL.zero - TL.sink });
+  k.into('crash', TL.zero, 0.5, { length: TL.zero - TL.sink });
+  k.into('gong', TL.zero, 0.3, { length: TL.zero - TL.sink });
   k.hit('kick', TL.sink, 0.5);
 
   // --- zero

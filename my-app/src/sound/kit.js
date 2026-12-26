@@ -9,6 +9,13 @@ export const SA = 146.83; // D3. Everything is tuned to it
 /** A note, in semitones above SA. */
 export const note = (semitones) => SA * 2 ** (semitones / 12);
 
+// a moment for everything else on the page (a timer would be slowed down in a tab that is not in front)
+const pause = () => new Promise((done) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); done(); };
+  port2.postMessage(0);
+});
+
 function hall(ctx) { // a big stone hall: a few first echoes, then a tail that gets darker as it fades
   const seconds = 3.4;
   const ir = ctx.createBuffer(2, seconds * RATE, RATE);
@@ -76,42 +83,28 @@ function createKit(ctx) {
     return g;
   };
 
-  // --- recorded sounds
+  // --- recorded sounds. There are over a thousand of these in a soundtrack, and an audio node for each would
+  // take a tablet far too long, so they are only noted down here and mixed by hand in finish()
   const shelf = new Map();
-  const buffer = (name, build, backwards) => {
-    const key = backwards ? `${name}<` : name;
-    if (!shelf.has(key)) {
-      const d = build().slice();
-      if (backwards) d.reverse();
-      const b = ctx.createBuffer(1, d.length, RATE);
-      b.copyToChannel(d, 0);
-      shelf.set(key, b);
-    }
-    return shelf.get(key);
+  const shelve = (name, build) => {
+    if (!shelf.has(name)) shelf.set(name, build());
+    return shelf.get(name);
   };
-  const start = (b, when, gain, { rate = 1, ...where } = {}) => {
-    if (when + PRE < 0) return;
-    const s = ctx.createBufferSource();
-    s.buffer = b;
-    s.playbackRate.value = rate;
-    s.connect(out(gain, where));
-    s.start(at(when));
+  const notes = [];
+  const start = (name, build, when, gain, { rate = 1, pan = 0, send = 0.2, bus = sum } = {}) => {
+    if (when + PRE >= 0) notes.push({ sound: () => shelve(name, build), at: (when + PRE) * RATE, gain, rate, pan, send, bus });
   };
   /** Plays one of SAMPLES. rate changes pitch and speed together. */
-  const hit = (name, when, gain = 1, where) => start(buffer(name, SAMPLES[name]), when, gain, where);
+  const hit = (name, when, gain = 1, where) => start(name, SAMPLES[name], when, gain, where);
   /** The same sound backwards, ending exactly at "when": pulls the ear towards the hit. */
-  const into = (name, when, gain, { length = 2, rate = 1, ...where } = {}) => {
-    const b = buffer(name, SAMPLES[name], true);
-    const s = ctx.createBufferSource();
-    s.buffer = b;
-    s.playbackRate.value = rate;
-    s.connect(out(gain, where));
+  const into = (name, when, gain, { length = 2, ...where } = {}) => {
     const from = Math.min(length, when + PRE);
-    s.start(at(when - from), Math.max(0, b.duration - from * rate));
+    const backwards = () => shelve(name, SAMPLES[name]).slice(0, Math.floor(from * RATE)).reverse();
+    start(`${name} into ${from}`, backwards, when - from, gain, where);
   };
   const plucked = (family, options) => (when, semitones, gain, where) => {
     const f = note(semitones);
-    start(buffer(`${family}${semitones}`, () => string(f, options)), when, gain, { bus: music, send: 0.3, ...where });
+    start(`${family}${semitones}`, () => string(f, options), when, gain, { bus: music, send: 0.3, ...where });
   };
   const pluck = plucked('sitar', { bright: 0.86, ring: 2.2, buzz: 0.9, seconds: 2.8 });
   const sitar = (when, semitones, gain, where) => pluck(when, semitones, gain * EVEN.sitar, where);
@@ -132,29 +125,40 @@ function createKit(ctx) {
     g.gain.setValueAtTime(peak, b);
     g.gain.exponentialRampToValueAtTime(0.0001, b + release);
   };
+  // many slightly different voices on one note make a section. They share three places in the stereo picture
+  // and two vibratos: a node each would take a tablet too long to work out
   const voices = (target, freqs, when, length, release, { type = 'sawtooth', count = 4, spread = 9, vibrato = 0, slide = 0 }) => {
-    for (const f of freqs) for (let i = 0; i < count; i++) {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(f * 2 ** (-slide / 12), at(when));
-      if (slide) o.frequency.exponentialRampToValueAtTime(f, at(when + 0.09));
-      o.detune.value = count > 1 ? ((i / (count - 1)) * 2 - 1) * spread + (random() - 0.5) * 3 : 0;
-      if (vibrato) {
-        const v = ctx.createOscillator();
-        v.frequency.value = 4.8 + random() * 0.9;
-        const depth = ctx.createGain();
-        depth.gain.setValueAtTime(0, at(when));
-        depth.gain.linearRampToValueAtTime(vibrato, at(when + 0.5));
-        v.connect(depth).connect(o.detune);
-        v.start(at(when));
-        v.stop(at(when + length + release));
-      }
+    const [a, b] = [at(when), at(when + length + release) + 0.02];
+    const places = count < 2 ? [target] : [-0.7, 0, 0.7].map((pan) => {
       const p = ctx.createStereoPanner();
-      p.pan.value = count > 1 ? ((i / (count - 1)) * 2 - 1) * 0.75 : 0;
-      o.connect(p).connect(target);
-      o.start(at(when));
-      o.stop(at(when + length + release) + 0.02);
-    }
+      p.pan.value = pan;
+      p.connect(target);
+      return p;
+    });
+    const sways = (vibrato ? [4.8, 5.6] : []).map((speed) => {
+      const v = ctx.createOscillator();
+      v.frequency.value = speed + random() * 0.4;
+      const depth = ctx.createGain();
+      depth.gain.setValueAtTime(0, a);
+      depth.gain.linearRampToValueAtTime(vibrato, at(when + 0.5));
+      v.connect(depth);
+      v.start(a);
+      v.stop(b);
+      return depth;
+    });
+    freqs.forEach((f, n) => {
+      for (let i = 0; i < count; i++) {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(f * 2 ** (-slide / 12), a);
+        if (slide) o.frequency.exponentialRampToValueAtTime(f, at(when + 0.09));
+        o.detune.value = count > 1 ? ((i / (count - 1)) * 2 - 1) * spread + (random() - 0.5) * 3 : 0;
+        if (vibrato) sways[(i + n) % 2].connect(o.detune);
+        o.connect(places[(i + n) % places.length]);
+        o.start(a);
+        o.stop(b);
+      }
+    });
   };
   const held = (when, length, gain, { attack = 0.3, release = 0.5, from = 900, to = 2600, q = 0.6, send = 0.35, bus = music } = {}) => {
     const g = out(1, { send, bus });
@@ -223,10 +227,13 @@ function createKit(ctx) {
     }
     air(first[0], end - first[0], { from: 2600, to: 2600, gain: 0.05, q: 1.5, attack: 0.05, target: level });
   };
+  const noise = ctx.createBuffer(1, RATE * 3, RATE);
+  const hiss = noise.getChannelData(0);
+  for (let i = 0; i < hiss.length; i++) hiss[i] = random() * 2 - 1;
   /** Wind: noise through a moving filter. */
   function air(when, length, { from = 300, to = 4000, gain = 0.4, q = 1.2, attack = length * 0.6, release = 0.12, pan = [0, 0], send = 0.3, target } = {}) {
     const s = ctx.createBufferSource();
-    s.buffer = buffer('noise', () => { const r = dice(5); return Float32Array.from({ length: RATE * 3 }, () => r() * 2 - 1); });
+    s.buffer = noise;
     s.loop = true;
     const f = ctx.createBiquadFilter();
     f.type = 'bandpass';
@@ -312,12 +319,46 @@ function createKit(ctx) {
     ducks.push([when, hard]);
   };
 
-  const finish = () => {
+  const mix = async () => {
+    const tracks = [sum, music, clear].map((bus) => ({ bus, buffer: ctx.createBuffer(2, ctx.length, RATE) }));
+    const [dry, tune, echo] = tracks.map(({ buffer }) => [buffer.getChannelData(0), buffer.getChannelData(1)]);
+    let rested = performance.now();
+    for (const n of notes) {
+      const d = n.sound();
+      const x = ((Math.max(-1, Math.min(1, n.pan)) + 1) * Math.PI) / 4;
+      const [l, r] = [Math.cos(x) * n.gain, Math.sin(x) * n.gain];
+      const [left, right] = n.bus === music ? tune : dry;
+      const from = Math.round(n.at);
+      const count = Math.min(ctx.length - from, Math.floor((d.length - 1) / n.rate));
+      for (let i = 0; i < count; i++) {
+        const p = i * n.rate;
+        const k = Math.floor(p);
+        const v = d[k] + (d[k + 1] - d[k]) * (p - k);
+        left[from + i] += v * l;
+        right[from + i] += v * r;
+        echo[0][from + i] += v * l * n.send;
+        echo[1][from + i] += v * r * n.send;
+      }
+      if (performance.now() - rested > 10) { // let the page draw
+        await pause();
+        rested = performance.now();
+      }
+    }
+    for (const { bus, buffer } of tracks) {
+      const s = ctx.createBufferSource();
+      s.buffer = buffer;
+      s.connect(bus);
+      s.start();
+    }
+  };
+
+  const finish = async () => {
     ducks.sort((a, b) => a[0] - b[0]);
     for (const [when, hard] of ducks) {
       music.gain.setTargetAtTime(1 - 0.55 * hard, at(when), 0.008);
       music.gain.setTargetAtTime(1, at(when + 0.09), 0.13);
     }
+    await mix();
   };
   return { hit, into, sitar, tanpura, santoor, chime, bell, strings, bow, brass, bass, choir, flute, air, conch, riser, sub, boom, finish };
 }
@@ -366,7 +407,7 @@ export function soundtrack(length, compose, { drive = 1.6, fade = 0.4 } = {}) {
       const ctx = new Offline(2, Math.ceil((PRE + length) * RATE), RATE);
       const kit = createKit(ctx);
       compose(kit);
-      kit.finish();
+      await kit.finish();
       return master(await ctx.startRendering(), drive, fade);
     })();
     return ready;

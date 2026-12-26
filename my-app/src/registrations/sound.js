@@ -66,10 +66,10 @@ const VOICES = [
     k.hit('shatter', t + 0.4, 0.8, { send: 0.4 });
     k.sub(t + 0.4, 0.6, { from: 110, to: 40, length: 0.6 });
     k.into('crash', hit, 0.65, { length: 0.75 });
-    k.brass(hit, [-24, -12, -5, 0], b(4.6) - hit, 0.85);
-    k.brass(b(5), [-23, -11, -4, 1], b(6) - b(5), 0.75);
-    k.brass(b(6.5), [-24, -12, 0, 3], b(7.6) - b(6.5), 0.8);
-    for (const [n, hard] of [[3.75, 0.5], [4, 0.8], [4.5, 0.55], [4.75, 0.55], [5, 0.9], [5.75, 0.5], [6, 0.8], [6.25, 0.5], [6.5, 0.9], [7, 0.7], [7.25, 0.75], [7.5, 0.85], [7.75, 0.95]]) k.hit('taiko', b(n), hard, { send: 0.35, rate: n % 1 ? 1.25 : 1, pan: n % 1 ? 0.3 : -0.2 });
+    k.brass(hit, [-24, -12, -5, 0], b(4.6) - hit, 0.55);
+    k.brass(b(5), [-23, -11, -4, 1], b(6) - b(5), 0.48);
+    k.brass(b(6.5), [-24, -12, 0, 3], b(7.6) - b(6.5), 0.5);
+    for (const [n, hard] of [[3.75, 0.5], [4, 0.8], [4.5, 0.55], [4.75, 0.55], [5, 0.9], [5.75, 0.5], [6, 0.8], [6.25, 0.5], [6.5, 0.9], [7, 0.7], [7.25, 0.75], [7.5, 0.85], [7.75, 0.95]]) k.hit('taiko', b(n), hard * 0.6, { send: 0.35, rate: n % 1 ? 1.25 : 1, pan: n % 1 ? 0.3 : -0.2 });
     k.choir(hit, [0, 3, 7, 12], b(7.5) - hit, 0.4, { attack: 0.1 });
   },
 ];
@@ -95,7 +95,7 @@ export const registrationsSound = soundtrack(HIT + 6.2, (k) => {
 
     k.air(t - 0.05, 0.6, { from: 380, to: 3400, gain: 0.34, attack: 0.36, pan: i % 2 ? [0.5, -0.6] : [-0.5, 0.6] }); // up goes the card
     if (i !== 7) k.into('crash', hit, 0.26 + 0.12 * grow, { length: 0.9 });
-    k.boom(hit, 0.72 + 0.2 * grow);
+    k.boom(hit, 0.66 + 0.12 * grow);
     k.strings(t, notes, hit - t, 0.2 + 0.08 * grow, { attack: 0.6, release: 0.2, from: 500, to: 2400 });
     if (i !== 3) k.strings(hit, notes, b(7.8) - hit, (i === 5 ? 0.14 : 0.24) + 0.1 * grow, { attack: 0.12, from: 2600 + 1400 * grow, to: 1300 });
     if (i !== 2) for (let n = 3; n < 8; n += 0.5) k.bass(b(n), root - 12 + (n % 2 === 1.5 ? 12 : 0), 0.17, 0.32 + 0.1 * grow);
@@ -118,25 +118,27 @@ export const registrationsSound = soundtrack(HIT + 6.2, (k) => {
 
   // --- the circle: B flat, C, A, with the drums doubling, and the emblem closes on D
   const f = (n) => FINALE + n * BEAT;
-  k.boom(FINALE, 0.7);
-  [[0, 3, [-4, 0, 3, 8]], [3, 6, [-2, 2, 5, 10]], [6, 7.9, [-5, -1, 2, 7]]].forEach(([from, to, chord], i) => {
-    k.strings(f(from), [chord[0] - 12, ...chord, chord[1] + 12], f(to) - f(from), 0.42 + i * 0.1, { attack: 0.15, release: 0.15, from: 1300 + i * 900, to: 2600 + i * 1700 });
-    k.choir(f(from), chord.map((s) => s + 12), f(to) - f(from), 0.3 + i * 0.1, { attack: 0.3, release: 0.2 });
-    k.brass(f(from), [chord[0] - 12, chord[0]], f(to) - f(from) - 0.2, 0.4 + i * 0.12);
+  k.boom(FINALE, 0.62);
+  [[0, 3, [-4, 0, 3, 8]], [3, 6, [-2, 2, 5, 10]], [6, 7.7, [-5, -1, 2, 7]]].forEach(([from, to, chord], i) => {
+    k.strings(f(from), [chord[0] - 12, ...chord, chord[1] + 12], f(to) - f(from), 0.3 + i * 0.07, { attack: 0.15, release: 0.15, from: 1300 + i * 900, to: 2600 + i * 1700 });
+    k.choir(f(from), chord.map((s) => s + 12), f(to) - f(from), 0.22 + i * 0.07, { attack: 0.3, release: 0.2 });
+    k.brass(f(from), [chord[0] - 12, chord[0]], f(to) - f(from) - 0.2, 0.26 + i * 0.07);
   });
-  for (let n = 0; n < 7.8; n += n < 4 ? 0.5 : 0.25) {
+  for (let n = 0; n < 7.7; n += n < 4 ? 0.5 : 0.25) {
     const near = n / 8;
-    k.hit('dhol', f(n), 0.34 + 0.4 * near, { pan: -0.2 });
-    if (n % 1 === 0) { k.hit('ge', f(n), 0.6); k.hit('taiko', f(n), 0.36 + 0.34 * near, { send: 0.35 }); }
+    k.hit('dhol', f(n), 0.2 + 0.24 * near, { pan: -0.2 });
+    if (n % 1 === 0) { k.hit('ge', f(n), 0.36); k.hit('taiko', f(n), 0.24 + 0.2 * near, { send: 0.35 }); }
     k.hit(n % 0.5 ? 'tili' : 'na', f(n + 0.125), 0.24 + 0.24 * near, { pan: 0.3 });
     k.bow(f(n), [[-4, 0, 3, 8], [-2, 2, 5, 10], [-5, -1, 2, 7]][n < 3 ? 0 : n < 6 ? 1 : 2].map((s) => s + 12), 0.24 + 0.24 * near);
   }
   for (let i = 0; i < 15; i++) k.santoor(HIT - 0.98 + i * 0.062, [-5, -3, 0, 2, 4][i % 5] + 12 * Math.floor(i / 5) + 5, 0.16 + i * 0.012, { pan: (i - 7) / 9 });
-  k.riser(f(2), HIT - 0.05, 0.6);
-  k.into('crash', HIT, 0.65, { length: 1.9 });
+  k.riser(f(2), HIT - 0.12, 0.45);
+  k.into('crash', HIT, 0.45, { length: 1.9 });
 
   // --- registrations are open
   k.boom(HIT, 1);
+  k.hit('dhol', HIT, 0.7);
+  k.hit('taiko', HIT, 0.6, { rate: 0.8, send: 0.5 });
   k.hit('gong', HIT, 0.5, { send: 0.5 });
   k.brass(HIT, [-24, -12, -5, 0, 4], 1.7, 0.75);
   k.strings(HIT, [0, 7, 12, 16, 19, 24], 3, 0.6, { attack: 0.04, release: 2, from: 5600, to: 1500 });

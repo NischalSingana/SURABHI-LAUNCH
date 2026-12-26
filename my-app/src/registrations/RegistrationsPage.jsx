@@ -37,7 +37,7 @@ export default function RegistrationsPage() {
   const ready = useRef(null);
   // shared: following the launch on every screen, not a replay
   const show = useRef({ phase: 'waiting', startAt: 0, bareAt: Infinity, shared: false });
-  const { soundOn, unlock, play } = useSoundtrack(registrationsSound);
+  const { sound, unlock, play } = useSoundtrack(registrationsSound);
   const L = layout(size.w, size.h);
 
   const go = useCallback((next) => {
@@ -182,7 +182,7 @@ export default function RegistrationsPage() {
         {canLaunch && <button type="button" className="reg__button" onClick={launch} disabled={pressed}>Open registrations</button>}
         {refused && <p className="reg__when" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
-      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} sound={sound} onSound={unlock} />}
 
       {c && (
         <div

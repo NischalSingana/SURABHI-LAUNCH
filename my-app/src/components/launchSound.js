@@ -12,20 +12,20 @@ export const launchSound = soundtrack(END, (k) => {
   k.boom(0, 0.42);
   k.hit('gong', 0, 0.3, { send: 0.5 });
   [[-0.35, -5], [0, 0], [0.4, 0], [0.8, -12], [1.4, -5], [1.8, 0], [2.2, 0], [2.6, -12]].forEach(([t, s], i) => k.tanpura(t, s, 0.34, { pan: i % 2 ? 0.3 : -0.3 }));
-  k.strings(0, [-24, -12, -5, 0, 7], HIT - 0.1, 0.62, { attack: 3, release: 0.12, from: 320, to: 4600 });
-  k.choir(1.7, [0, 7, 12], HIT - 1.85, 0.4, { attack: 2.1, release: 0.15 });
+  k.strings(0, [-24, -12, -5, 0, 7], HIT - 0.16, 0.5, { attack: 3, release: 0.12, from: 320, to: 4600 });
+  k.choir(1.7, [0, 7, 12], HIT - 1.88, 0.34, { attack: 2.1, release: 0.15 });
 
   // --- the drums come closer and closer together
   let t = 0.5;
-  for (let i = 0; t < HIT - 0.16; i++) {
+  for (let i = 0; t < HIT - 0.22; i++) {
     const near = t / HIT;
-    const hard = 0.2 + near * near * 0.62;
+    const hard = 0.16 + near * near * 0.34;
     if (i % 4 === 0) k.hit('ge', t, hard);
     if (i % 2 === 0) k.hit('dhol', t, hard * 0.8, { pan: -0.25 });
     k.hit(i % 2 ? 'na' : 'tili', t, hard * 0.55, { pan: 0.3 });
     t += Math.max(0.068, 0.36 * (1 - near) ** 1.15);
   }
-  [2.1, 2.8, 3.3, 3.65, 3.9].forEach((at, i) => k.hit('taiko', at, 0.3 + i * 0.09, { send: 0.35, rate: 1 + i * 0.045 }));
+  [2.1, 2.8, 3.3, 3.65, 3.9].forEach((at, i) => k.hit('taiko', at, 0.24 + i * 0.05, { send: 0.35, rate: 1 + i * 0.045 }));
 
   // --- one note for every step of the rings
   for (let i = 0; i < 24; i++) {
@@ -33,8 +33,8 @@ export const launchSound = soundtrack(END, (k) => {
     const u = lit < 0.5 ? Math.cbrt(lit / 4) : 1 - Math.cbrt((1 - lit) * 2) / 2; // easeInOut, the other way round
     k.santoor(u * HIT, SCALE[i % 5] + 12 * Math.floor(i / 5), 0.16 + 0.2 * lit, { pan: Math.sin(i * 0.9) * 0.6 });
   }
-  k.riser(1.5, HIT - 0.04, 0.6);
-  k.into('crash', HIT, 0.6, { length: 2.2 });
+  k.riser(1.5, HIT - 0.12, 0.45); // stops just short: a breath, then the landing
+  k.into('crash', HIT, 0.42, { length: 2.2 });
 
   // --- whole
   k.boom(HIT, 1);

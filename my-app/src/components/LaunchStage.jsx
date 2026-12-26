@@ -25,7 +25,7 @@ export default function LaunchStage() {
   const percent = useRef(null);
   const show = useRef(null); // when the launch starts, on this page's clock (performance.now). null = not yet
 
-  const { soundOn, unlock, play } = useSoundtrack(launchSound);
+  const { sound, unlock, play } = useSoundtrack(launchSound);
 
   // Launched, on this screen or any other. A screen that opens late joins at the right moment.
   const begin = useCallback((startAt) => {
@@ -151,7 +151,7 @@ export default function LaunchStage() {
         )}
         {refused && <p className="title__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
-      {isConsole && !launching && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
+      {isConsole && !launching && <ConsoleBar server={server} sound={sound} onSound={unlock} />}
 
       {launching && (
         <div className="finale">

@@ -20,7 +20,7 @@ export default function TrailerPage() {
   const canvas = useRef(null);
   const scene = useRef(null);
   const show = useRef({ phase: 'waiting', startAt: null });
-  const { soundOn, unlock, play } = useSoundtrack(countdownSound);
+  const { sound, unlock, play } = useSoundtrack(countdownSound);
 
   // startAt is on this page's own clock (performance.now)
   const begin = useCallback((startAt) => {
@@ -115,7 +115,7 @@ export default function TrailerPage() {
         {refused && <p className="trailer__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
 
-      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} sound={sound} onSound={unlock} />}
 
       {plain && phase === 'countdown' && <p className="trailer__number" aria-hidden="true">{number}</p>}
       <p className="trailer__status" role="status">
