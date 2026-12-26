@@ -3,7 +3,9 @@ import { FEST } from '../lib/fest';
 import { createGoldDust } from '../lib/goldDust';
 import { useAwake } from '../lib/useAwake';
 import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
+import { useSoundtrack } from '../sound/useSoundtrack';
 import ConsoleBar from './ConsoleBar';
+import { launchSound } from './launchSound';
 import './LaunchStage.css';
 
 const OPEN_MS = 1500; // page load: the emblem parts and shows the title
@@ -23,12 +25,15 @@ export default function LaunchStage() {
   const percent = useRef(null);
   const show = useRef(null); // when the launch starts, on this page's clock (performance.now). null = not yet
 
+  const { soundOn, unlock, play } = useSoundtrack(launchSound);
+
   // Launched, on this screen or any other. A screen that opens late joins at the right moment.
   const begin = useCallback((startAt) => {
     if (show.current !== null || performance.now() > startAt + LAUNCH_MS + HOLD_MS) return;
     show.current = startAt;
     setPhase('launching');
-  }, []);
+    play(startAt);
+  }, [play]);
   const { server, pressed, refused, launch, canLaunch } = useSharedLaunch('site', begin);
   useAwake();
 
@@ -146,7 +151,7 @@ export default function LaunchStage() {
         )}
         {refused && <p className="title__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
-      {isConsole && !launching && <ConsoleBar server={server} />}
+      {isConsole && !launching && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
 
       {launching && (
         <div className="finale">

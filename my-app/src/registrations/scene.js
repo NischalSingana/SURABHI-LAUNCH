@@ -1,23 +1,13 @@
 /* The registrations show, drawn with WebGL2 and no libraries. A deck of eight face-down cards: each one
    goes up, brings its own world with it and turns into its poster in the manner of its art. Then all
    eight circle the emblem. The picture depends only on the time it is given (see timeline.js). */
+import { dice } from '../lib/dice';
 import { COMPETITIONS, posterOf } from './competitions';
 import { RATIO } from './layout';
 import { AIR_FS, AIR_VS, CARD_FS, CARD_VS, SPRITE_FS, SPRITE_VS, WORLD_FS, WORLD_VS } from './shaders';
 import { FINALE, FIRST, HIT, STEP, TL, clamp, easeBack, easeInOut, easeOut, lerp, span, startOf } from './timeline';
 
 const AIR = 420;
-
-// chance, but the same chance everywhere: every screen breaks the card into the same pieces
-function dice(seed) {
-  let s = seed;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let v = Math.imul(s ^ (s >>> 15), 1 | s);
-    v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
-    return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /* ---------- pieces: how each card is cut up ---------- */
 function pieces(random) {

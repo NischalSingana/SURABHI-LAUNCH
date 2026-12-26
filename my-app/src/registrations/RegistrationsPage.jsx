@@ -3,11 +3,12 @@ import ConsoleBar from '../components/ConsoleBar';
 import { FEST } from '../lib/fest';
 import { useAwake } from '../lib/useAwake';
 import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
+import { useSoundtrack } from '../sound/useSoundtrack';
 import { COMPETITIONS, posterOf } from './competitions';
 import { layout } from './layout';
 import { LETTERS } from './letters';
 import { createScene } from './scene';
-import { schedule } from './sound';
+import { registrationsSound } from './sound';
 import { END, HIT, TL, actAt, clamp, startOf } from './timeline';
 import './RegistrationsPage.css';
 
@@ -28,17 +29,15 @@ export default function RegistrationsPage() {
   const [act, setAct] = useState(-1);
   const [drawn, setDrawn] = useState(false); // the canvas is ready
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  const [soundOn, setSoundOn] = useState(false);
   const [replay, setReplay] = useState(false); // "Watch again" plays on this screen only
   const page = useRef(null);
   const canvas = useRef(null);
   const words = useRef(null);
   const scene = useRef(null);
   const ready = useRef(null);
-  const audio = useRef(null);
-  const speaker = useRef(null);
   // shared: following the launch on every screen, not a replay
-  const show = useRef({ phase: 'waiting', startAt: 0, bareAt: Infinity, shared: false, heard: false });
+  const show = useRef({ phase: 'waiting', startAt: 0, bareAt: Infinity, shared: false });
+  const { soundOn, unlock, play } = useSoundtrack(registrationsSound);
   const L = layout(size.w, size.h);
 
   const go = useCallback((next) => {
@@ -46,44 +45,14 @@ export default function RegistrationsPage() {
     setPhase(next);
   }, []);
 
-  // From wherever the show is now. Each showing has its own volume, so a replay can silence the one before.
-  const playSound = useCallback(() => {
-    const s = show.current;
-    const ctx = audio.current;
-    if (s.heard || s.phase !== 'show' || ctx?.state !== 'running') return;
-    s.heard = true;
-    speaker.current = ctx.createGain();
-    speaker.current.connect(ctx.destination);
-    schedule(ctx, (performance.now() - s.startAt) / 1000, speaker.current);
-  }, []);
-
-  // Browsers only allow sound after a click or key press on this screen
-  const unlockSound = useCallback(() => {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    audio.current ??= new Ctx();
-    audio.current.resume().then(() => {
-      setSoundOn(true);
-      playSound();
-    }).catch(() => {});
-  }, [playSound]);
-
   useEffect(() => {
     document.title = `${FEST.name} | Registrations${isConsole ? ' (console)' : ''}`;
-    window.addEventListener('pointerdown', unlockSound);
-    window.addEventListener('keydown', unlockSound);
     const onSize = () => setSize({ w: page.current.clientWidth, h: page.current.clientHeight });
     onSize();
     const watch = new ResizeObserver(onSize);
     watch.observe(page.current);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener('pointerdown', unlockSound);
-      window.removeEventListener('keydown', unlockSound);
-      audio.current?.close();
-      audio.current = null;
-    };
-  }, [unlockSound]);
+    return () => watch.disconnect();
+  }, []);
 
   // Drawing. The moment shown always comes from the clock, never from counting frames.
   useEffect(() => {
@@ -162,18 +131,16 @@ export default function RegistrationsPage() {
   const end = useRef(0);
   const run = useCallback((startAt) => {
     const s = show.current;
-    Object.assign(s, { startAt, bareAt: Infinity, heard: false });
+    Object.assign(s, { startAt, bareAt: Infinity });
     clearTimeout(end.current);
     end.current = setTimeout(() => {
-      s.bareAt = performance.now() + 400; // after the links have faded in
+      s.bareAt = performance.now() + 1500; // well after the links have faded in, even on a slow PC
       s.shared = false;
       go('open');
     }, startAt + END * 1000 - performance.now());
-    speaker.current?.disconnect();
-    speaker.current = null;
     go('show');
-    playSound();
-  }, [go, playSound]);
+    play(startAt);
+  }, [go, play]);
   useEffect(() => () => clearTimeout(end.current), []);
 
   // Launched, on this screen or any other. A finished page stays as it is for visitors reading it,
@@ -215,7 +182,7 @@ export default function RegistrationsPage() {
         {canLaunch && <button type="button" className="reg__button" onClick={launch} disabled={pressed}>Open registrations</button>}
         {refused && <p className="reg__when" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
-      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlockSound} />}
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
 
       {c && (
         <div

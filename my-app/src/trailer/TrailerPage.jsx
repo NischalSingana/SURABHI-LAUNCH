@@ -3,8 +3,9 @@ import ConsoleBar from '../components/ConsoleBar';
 import { FEST } from '../lib/fest';
 import { useAwake } from '../lib/useAwake';
 import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
+import { useSoundtrack } from '../sound/useSoundtrack';
 import { createScene } from './scene';
-import { schedule } from './sound';
+import { countdownSound } from './sound';
 import { COUNT, END, numberAt } from './timeline';
 import './TrailerPage.css';
 
@@ -14,31 +15,12 @@ const calmMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').m
    so nothing can start over the top of the trailer. */
 export default function TrailerPage() {
   const [phase, setPhase] = useState('waiting');
-  const [soundOn, setSoundOn] = useState(false);
   const [plain, setPlain] = useState(false); // no WebGL, or reduced motion: ordinary numbers
   const [number, setNumber] = useState(null);
   const canvas = useRef(null);
   const scene = useRef(null);
-  const audio = useRef(null);
-  const show = useRef({ phase: 'waiting', startAt: null, heard: false });
-
-  const playSound = useCallback(() => {
-    const s = show.current;
-    if (s.heard || s.phase !== 'countdown' || audio.current?.state !== 'running') return;
-    s.heard = true;
-    schedule(audio.current, (performance.now() - s.startAt) / 1000);
-  }, []);
-
-  // Browsers only allow sound after a click or key press on this screen
-  const unlockSound = useCallback(() => {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    audio.current ??= new Ctx();
-    audio.current.resume().then(() => {
-      setSoundOn(true);
-      playSound();
-    }).catch(() => {});
-  }, [playSound]);
+  const show = useRef({ phase: 'waiting', startAt: null });
+  const { soundOn, unlock, play } = useSoundtrack(countdownSound);
 
   // startAt is on this page's own clock (performance.now)
   const begin = useCallback((startAt) => {
@@ -47,18 +29,12 @@ export default function TrailerPage() {
     s.phase = 'countdown';
     s.startAt = startAt;
     setPhase('countdown');
-    playSound();
-  }, [playSound]);
+    play(startAt);
+  }, [play]);
 
   useEffect(() => {
     document.title = `${FEST.name} | Trailer launch${isConsole ? ' (console)' : ''}`;
-    window.addEventListener('pointerdown', unlockSound);
-    window.addEventListener('keydown', unlockSound);
-    return () => {
-      window.removeEventListener('pointerdown', unlockSound);
-      window.removeEventListener('keydown', unlockSound);
-    };
-  }, [unlockSound]);
+  }, []);
 
   const { server, pressed, refused, launch, leave, canLaunch } = useSharedLaunch('trailer', begin);
   useAwake();
@@ -119,7 +95,6 @@ export default function TrailerPage() {
       show.current.phase = 'black';
       setPhase('black');
       leave();
-      setTimeout(() => audio.current?.close(), 2500);
     }, left);
     return () => clearTimeout(timer);
   }, [phase, leave]);
@@ -140,7 +115,7 @@ export default function TrailerPage() {
         {refused && <p className="trailer__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
 
-      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlockSound} />}
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlock} />}
 
       {plain && phase === 'countdown' && <p className="trailer__number" aria-hidden="true">{number}</p>}
       <p className="trailer__status" role="status">
