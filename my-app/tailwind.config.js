@@ -6,34 +6,19 @@ export default {
   ],
   theme: {
     extend: {
+      // sampled from the official Surabhi 2027 logo art
       colors: {
         surabhi: {
-          dark: "#0a0a0b",
-          surface: "#141416",
-          red: "#dc2626",
-          "red-glow": "#ef4444",
-          orange: "#ea580c",
-          "orange-glow": "#f97316",
-          ember: "#f59e0b",
+          night: "#07201a",
+          stage: "#0f3b2e",
+          emerald: "#196751",
+          gold: "#f3dc9a",
+          cream: "#fbf4e0",
         },
       },
       fontFamily: {
-        display: ["Syne", "var(--font-display)", "system-ui", "sans-serif"],
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-      },
-      animation: {
-        "pulse-glow": "pulse-glow 2s ease-in-out infinite",
-        "float": "float 6s ease-in-out infinite",
-      },
-      keyframes: {
-        "pulse-glow": {
-          "0%, 100%": { opacity: "0.8", filter: "brightness(1)" },
-          "50%": { opacity: "1", filter: "brightness(1.2)" },
-        },
-        "float": {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
-        },
+        display: ['"Bodoni Moda"', "Didot", "Georgia", "serif"],
+        sans: ["Utendo", "system-ui", "-apple-system", "sans-serif"],
       },
     },
   },

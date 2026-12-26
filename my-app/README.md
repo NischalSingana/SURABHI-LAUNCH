@@ -1,21 +1,20 @@
-# Surabhi 2026 – Launch Page
+# Surabhi 2027 – Launch Page
 
-Single-page launch / coming-soon site for **Surabhi International Cultural Fest 2026** (KL University). Dark theme, red/orange accents, one primary CTA. On click, a full-screen loading experience runs (3D, particles, progress 0%→100%), then redirects to [klusurabhi.in](https://klusurabhi.in).
+Single-page launch site for **Surabhi 2027, International Cultural Fest** (KL University), 8 to 13 March 2027. Emerald, cream and gold, taken from the 2027 logo art. The two halves of the Surabhi emblem frame the title. Pressing the launch button brings them together, then the page opens [klusurabhi.in](https://klusurabhi.in).
 
 ## Stack
 
 - **React** + **Vite**
-- **React Three Fiber** + **@react-three/drei** + **@react-three/postprocessing** (3D scene, particles, bloom)
-- **Framer Motion** (UI and loading animations)
-- **Tailwind CSS** (styling)
+- **Tailwind CSS** (colour and font tokens) and plain CSS for the stage (`src/components/LaunchStage.css`)
+- 2D canvas for the gold dust (`src/lib/goldDust.js`)
+
+Dates, venue and the site link are in `src/lib/fest.js`. The page title and link-preview text are in `index.html`.
 
 ## Setup
 
 ```bash
 npm install
 ```
-
-*(The project uses an `.npmrc` with `legacy-peer-deps=true` so install works with React 19 and the R3F/drei stack.)*
 
 ## Scripts
 
@@ -41,7 +40,7 @@ The project includes a Dockerfile for containerized deployment.
 **Build and run locally:**
 ```bash
 docker build -t surabhi-launch .
-docker run -p 3000:80 surabhi-launch
+docker run -p 3000:3000 surabhi-launch
 ```
 
 **Or with docker-compose:**
@@ -66,8 +65,8 @@ Includes:
 
 ## Behaviour
 
-1. **Launch page:** Surabhi 2026 branding, "International Cultural Fest", "March 2–7, 2026", one CTA: "Launch Surabhi 2026".
-2. **On CTA click:** Full-screen loader mounts (3D scene with stars, ember-like particles, floating wireframe shape, stage-style lights, bloom). Progress bar and percentage animate from 0% to 100% over ~5 seconds.
-3. **At 100%:** Short hold (~0.8s), then `window.location.href = "https://klusurabhi.in"` (same tab).
+1. **Launch page:** the emblem parts to show the 2027 wordmark, "8 to 13 March 2027" and one button, "Launch Surabhi 2027".
+2. **On click:** the halves close over about 4 seconds while the rangoli rings light up and a percentage counts from 0% to 100%.
+3. **At 100%:** the wordmark appears under the finished emblem for 1.7 seconds, then `https://klusurabhi.in` opens in the same tab.
 
-No backend; redirect is client-side after the loading sequence.
+With "reduce motion" turned on, the emblem and dust stay still and only the percentage and rings change. No backend.

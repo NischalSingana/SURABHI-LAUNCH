@@ -1,0 +1,268 @@
+/* The stage. Two numbers drive everything, both set from LaunchStage.jsx:
+   --join      0 = emblem halves apart, 1 = one whole emblem
+   --progress  0 to 1, how far the rangoli rings are lit */
+.stage {
+  /* halves apart: they flank the title like curtains */
+  --e: min(76svh, 44vw); /* emblem height */
+  --w: calc(var(--e) * 1.0183); /* emblem width */
+  --edge: 2.5vw; /* gap between a half and the side of the screen */
+  --part: calc(50vw - var(--w) / 2 - var(--edge));
+  --y-apart: 48svh;
+  --tilt: 3deg;
+  /* halves together */
+  --whole: calc(var(--e) * 0.62);
+  --y-whole: 37svh;
+  --y: calc(var(--y-apart) + (var(--y-whole) - var(--y-apart)) * var(--join));
+
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  min-height: 340px;
+  overflow: hidden;
+  background: radial-gradient(75% 95% at 50% 62%, #196751 0%, #155442 32%, #0f3b2e 62%, #07201a 100%);
+}
+
+/* fine grain, so the green gradient doesn't band on large screens */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* saree border along the front of the stage */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 48px;
+  background: url('/brand/saree-border.svg') center 0 / 96px 48px repeat-x;
+  opacity: 0.75;
+}
+
+/* overhead stage light, as in the 2027 logo art */
+.stage__rays {
+  position: absolute;
+  inset: -10% -10% 0;
+  background: conic-gradient(
+    from 180deg at 50% -12%,
+    rgba(140, 226, 190, 0.2) 0deg, transparent 5deg, rgba(140, 226, 190, 0.13) 10deg, transparent 16deg,
+    rgba(140, 226, 190, 0.09) 23deg, transparent 32deg, transparent 325deg,
+    rgba(140, 226, 190, 0.1) 334deg, transparent 341deg, rgba(140, 226, 190, 0.15) 349deg, transparent 355deg,
+    rgba(140, 226, 190, 0.2) 360deg
+  );
+  filter: blur(14px);
+  -webkit-mask: linear-gradient(#000 10%, transparent 88%);
+  mask: linear-gradient(#000 10%, transparent 88%);
+}
+
+/* ---------- rangoli rings ---------- */
+.stage__rings,
+.stage__bloom {
+  --size: calc(var(--whole) * 3.1); /* the empty middle of the rings hugs the whole emblem */
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  transform: translateY(calc(var(--y) - var(--size) / 2));
+  pointer-events: none;
+}
+.stage__rings img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage__rings-dim { opacity: 0.13; }
+.stage__rings-lit {
+  opacity: 0.85;
+  clip-path: circle(calc(17% + var(--progress) * 34%));
+}
+.stage[data-phase='ready'] .stage__rings-lit { visibility: hidden; }
+/* step back so the finished wordmark reads clearly */
+.stage[data-phase='done'] .stage__rings-lit { opacity: 0.45; transition: opacity 0.8s; }
+
+.stage__bloom {
+  background: radial-gradient(closest-side, rgba(255, 241, 201, 0.6), rgba(243, 220, 154, 0.2) 38%, transparent 72%);
+  opacity: 0;
+}
+.stage[data-phase='done'] .stage__bloom { animation: bloom 1.6s ease-out both; }
+@keyframes bloom {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
+
+.stage__dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- the emblem ---------- */
+.emblem {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--w);
+  height: var(--e);
+  margin-left: calc(var(--w) / -2);
+  transform: translateY(calc(var(--y) - var(--e) / 2)) scale(calc(1 - var(--shrink) * var(--join)));
+  --shrink: 0.38; /* down to --whole */
+  pointer-events: none;
+}
+.emblem__half {
+  position: absolute;
+  max-width: none;
+  filter: drop-shadow(0 18px 26px rgba(3, 20, 15, 0.45));
+  will-change: transform;
+}
+/* positions measured from the official emblem */
+.emblem__half--left {
+  left: 0;
+  top: 0.25%;
+  width: 58.56%;
+  transform: translateX(calc(var(--part) * (var(--join) - 1))) rotate(calc(var(--tilt) * (var(--join) - 1)));
+}
+.emblem__half--right {
+  left: 45.13%;
+  top: 0;
+  width: 54.87%;
+  transform: translateX(calc(var(--part) * (1 - var(--join)))) rotate(calc(var(--tilt) * (1 - var(--join))));
+}
+
+/* ---------- title between the halves ---------- */
+.title {
+  position: absolute;
+  inset: 0 0 48px;
+  z-index: 2;
+  width: min(39vw, 46rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: title-in 0.9s 0.65s ease-out both;
+}
+@keyframes title-in { from { opacity: 0; } }
+.stage:not([data-phase='ready']) .title {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s 0.45s;
+}
+
+.title__kl { width: clamp(6.5rem, 10.5vw, 12rem); height: auto; }
+.title__wordmark { width: 100%; margin: clamp(1rem, 5svh, 3.25rem) 0 0; }
+.title__wordmark img { width: 100%; height: auto; }
+.title__dates {
+  margin: clamp(0.9rem, 4svh, 2.5rem) 0 0;
+  font-family: theme('fontFamily.display');
+  font-size: clamp(1.6rem, 3.3vw, 4rem);
+  line-height: 1.1;
+  -webkit-text-stroke: 0.02em currentColor; /* Bodoni's hairlines vanish on the green without this */
+  font-variant-numeric: lining-nums;
+  color: theme('colors.surabhi.gold');
+  white-space: nowrap;
+}
+.title__venue {
+  margin: 0.6rem 0 0;
+  font-size: clamp(0.95rem, 1.25vw, 1.4rem);
+  color: theme('colors.surabhi.cream');
+}
+.title__launch {
+  margin-top: clamp(1.1rem, 5svh, 3rem);
+  padding: 1.12em 1.9em 0.88em; /* Utendo sits high on its line */
+  /* paisley corner, like the emblem's halves */
+  border-radius: 2rem 2rem 2rem 0.35rem;
+  background: theme('colors.surabhi.cream');
+  color: theme('colors.surabhi.night');
+  font-size: clamp(1.125rem, 1.25vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 14px 30px -14px rgba(3, 20, 15, 0.8);
+  transition: background-color 0.2s ease, border-radius 0.35s ease;
+}
+.title__launch:hover { background: theme('colors.surabhi.gold'); border-radius: 2rem; }
+.title__launch:active { background: #e2c27a; }
+.title__launch:focus-visible { outline: 3px solid theme('colors.surabhi.gold'); outline-offset: 4px; }
+
+/* ---------- launch: percentage, then the wordmark ---------- */
+.finale {
+  position: absolute;
+  z-index: 2;
+  inset: calc(var(--y-whole) + var(--whole) / 2) 0 48px;
+  display: grid;
+  place-items: center;
+}
+.finale > * { grid-area: 1 / 1; }
+.finale__meter {
+  font-family: theme('fontFamily.display');
+  font-size: clamp(2.75rem, 9svh, 5.5rem);
+  line-height: 1;
+  -webkit-text-stroke: 0.02em currentColor;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: theme('colors.surabhi.cream');
+  animation: title-in 0.5s 0.3s ease-out both;
+}
+.finale__done {
+  width: min(26rem, 72vw, 60svh);
+  text-align: center;
+  opacity: 0;
+}
+.finale__done img { width: 100%; height: auto; }
+.finale__done p { margin: 1rem 0 0; color: theme('colors.surabhi.cream'); font-size: 1rem; }
+.stage[data-phase='done'] .finale__meter { animation: none; opacity: 0; transition: opacity 0.25s; }
+.stage[data-phase='done'] .finale__done { opacity: 1; transition: opacity 0.6s 0.2s; }
+
+/* ---------- upright screens: emblem on top, title below ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .stage {
+    --e: min(35svh, 68vw);
+    --edge: 0vw;
+    --part: 5vw;
+    --top: max(4.9rem, 10svh); /* clear of the KL logo */
+    --y-apart: calc(var(--top) + var(--e) / 2);
+    --whole: var(--e);
+    --y-whole: 40svh;
+    --tilt: 4deg;
+  }
+  .emblem { --shrink: 0; }
+  .title {
+    inset: calc(var(--top) + var(--e)) 0 48px;
+    width: min(84vw, 30rem);
+  }
+  .title__kl {
+    position: fixed;
+    top: max(1.1rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: 6.25rem;
+  }
+  .title__wordmark { margin-top: 0; }
+  .title__dates { font-size: clamp(1.7rem, 8.2vw, 3rem); margin-top: clamp(0.75rem, 3svh, 2rem); }
+  .title__venue { font-size: 1.05rem; }
+  .title__launch { margin-top: clamp(1rem, 3.6svh, 2.5rem); }
+}
+
+/* short landscape phones */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .title__kl { width: 5rem; }
+  .title__launch { padding: 0.8em 1.6em 0.6em; font-size: 1rem; }
+  .finale__done p { margin-top: 0.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .finale__meter, .stage[data-phase='done'] .stage__bloom { animation: none; }
+  .stage[data-phase='done'] .stage__bloom { opacity: 0.4; }
+}
