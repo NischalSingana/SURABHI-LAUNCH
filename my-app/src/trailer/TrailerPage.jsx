@@ -1,32 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ConsoleBar from '../components/ConsoleBar';
 import { FEST } from '../lib/fest';
+import { useAwake } from '../lib/useAwake';
+import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
 import { createScene } from './scene';
 import { schedule } from './sound';
-import { joinCountdown } from './sync';
 import { COUNT, END, numberAt } from './timeline';
 import './TrailerPage.css';
 
 const calmMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* /trailer          the guest's screen, with the launch button
-   /trailer?console  the team's screen: same countdown, no button to press by accident
-   /trailer#key      the guest's screen when the server has a LAUNCH_KEY */
-const isConsole = new URLSearchParams(window.location.search).has('console');
-const launchKey = window.location.hash.slice(1);
-
 /* waiting -> countdown -> black. Black is final: the page has to be reloaded to count again,
    so nothing can start over the top of the trailer. */
 export default function TrailerPage() {
   const [phase, setPhase] = useState('waiting');
-  const [pressed, setPressed] = useState(false);
-  const [refused, setRefused] = useState(false);
-  const [server, setServer] = useState({ online: false, screens: 0, locked: false });
   const [soundOn, setSoundOn] = useState(false);
   const [plain, setPlain] = useState(false); // no WebGL, or reduced motion: ordinary numbers
   const [number, setNumber] = useState(null);
   const canvas = useRef(null);
   const scene = useRef(null);
-  const line = useRef(null);
   const audio = useRef(null);
   const show = useRef({ phase: 'waiting', startAt: null, heard: false });
 
@@ -68,17 +60,8 @@ export default function TrailerPage() {
     };
   }, [unlockSound]);
 
-  // The shared countdown
-  useEffect(() => {
-    line.current = joinCountdown({
-      onState({ startAt, screens, locked }) {
-        setServer((was) => ({ ...was, screens, locked }));
-        if (startAt !== null) begin(startAt);
-      },
-      onLine: (online) => setServer((was) => (was.online === online ? was : { ...was, online })),
-    });
-    return () => line.current.leave();
-  }, [begin]);
+  const { server, pressed, refused, launch, leave, canLaunch } = useSharedLaunch('trailer', begin);
+  useAwake();
 
   // Drawing. The moment shown always comes from the shared start, never from counting frames.
   useEffect(() => {
@@ -135,44 +118,11 @@ export default function TrailerPage() {
     const timer = setTimeout(() => {
       show.current.phase = 'black';
       setPhase('black');
-      line.current?.leave();
+      leave();
       setTimeout(() => audio.current?.close(), 2500);
     }, left);
     return () => clearTimeout(timer);
-  }, [phase]);
-
-  // Keep the screen from going to sleep while everyone waits
-  useEffect(() => {
-    let lock;
-    const hold = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {});
-    };
-    hold();
-    document.addEventListener('visibilitychange', hold);
-    return () => {
-      document.removeEventListener('visibilitychange', hold);
-      lock?.release();
-    };
-  }, []);
-
-  const launch = async () => {
-    setPressed(true);
-    setRefused(false);
-    try {
-      await line.current.launch(launchKey);
-    } catch (e) {
-      if (e.refused) {
-        setPressed(false);
-        setRefused(true);
-        return;
-      }
-      // the server can't be reached: the guest's moment still happens, on this screen only
-      begin(performance.now());
-    }
-  };
-
-  const canLaunch = !isConsole && (!server.locked || launchKey !== '');
+  }, [phase, leave]);
 
   return (
     <main className="trailer" data-phase={phase} data-pressed={pressed || undefined}>
@@ -190,17 +140,7 @@ export default function TrailerPage() {
         {refused && <p className="trailer__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
 
-      {isConsole && phase === 'waiting' && (
-        <div className="trailer__console">
-          <p role="status">
-            <span className="trailer__lamp" data-on={server.online || undefined} />
-            {server.online
-              ? `In sync. ${server.screens} ${server.screens === 1 ? 'screen' : 'screens'} connected.`
-              : 'Not connected. Trying again.'}
-          </p>
-          {soundOn ? <p>Sound is on</p> : <button type="button" onClick={unlockSound}>Turn on sound</button>}
-        </div>
-      )}
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlockSound} />}
 
       {plain && phase === 'countdown' && <p className="trailer__number" aria-hidden="true">{number}</p>}
       <p className="trailer__status" role="status">

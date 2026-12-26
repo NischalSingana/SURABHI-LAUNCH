@@ -42,14 +42,14 @@
 .reg__headline {
   margin: 2.4svh 0 0;
   font-family: theme('fontFamily.display');
-  font-size: clamp(1.6rem, 5svh, 3.25rem);
+  font-size: clamp(1.4rem, min(5svh, 8.4vw), 3.25rem);
   line-height: 1.1;
   -webkit-text-stroke: 0.02em currentColor;
   font-variant-numeric: lining-nums;
   color: theme('colors.surabhi.gold');
 }
 .reg__headline { font-size: min(10.5svh, 7.6vw, 7.5rem); line-height: 1; white-space: nowrap; }
-.reg__when { margin: 1.8svh 0 0; font-size: clamp(1rem, 2.3svh, 1.5rem); }
+.reg__when { margin: 1.8svh 0 0; font-size: clamp(1rem, 2.3svh, 1.5rem); text-wrap: balance; }
 .reg__button {
   display: inline-block;
   margin-top: 3svh;

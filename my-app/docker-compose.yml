@@ -8,7 +8,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # Optional: only screens opened at /trailer#<key> can start the countdown
+      # Optional: only screens opened with #<key> after the address can start a launch, e.g. /trailer#<key>
       - LAUNCH_KEY=${LAUNCH_KEY:-}
     restart: unless-stopped
     healthcheck:

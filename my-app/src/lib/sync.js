@@ -1,10 +1,11 @@
-/* This screen's side of the shared countdown: finds out how far its clock is from the server's,
+/* This screen's side of a shared launch: finds out how far its clock is from the server's,
    listens for the launch, and turns "starts at 12:00:03.250" into this screen's own time. */
 const SILENCE_MS = 10000; // the server speaks every 4 s; longer than this means the line is down
 
-/** onState({ startAt, screens, locked }): startAt is in this page's performance.now() time, or null.
+/** name: which launch, see server/launch.js.
+    onState({ startAt, screens, locked }): startAt is in this page's performance.now() time, or null.
     onLine(true/false): connected to the server or not. */
-export function joinCountdown({ onState, onLine }) {
+export function joinCountdown(name, { onState, onLine }) {
   let source;
   let closed = false;
   let offset = null; // server time minus performance.now()
@@ -14,7 +15,7 @@ export function joinCountdown({ onState, onLine }) {
 
   const ask = async () => {
     const sent = performance.now();
-    const res = await fetch('/api/state', { cache: 'no-store' });
+    const res = await fetch(`/api/${name}/state`, { cache: 'no-store' });
     const got = performance.now();
     if (!res.ok) throw new Error(`Server answered ${res.status}`);
     const state = await res.json();
@@ -53,7 +54,7 @@ export function joinCountdown({ onState, onLine }) {
 
   const connect = () => {
     source?.close();
-    source = new EventSource('/api/screens');
+    source = new EventSource(`/api/${name}/screens`);
     source.onmessage = (e) => hear(JSON.parse(e.data));
   };
   connect();
@@ -79,7 +80,7 @@ export function joinCountdown({ onState, onLine }) {
 
   return {
     async launch(key) {
-      const res = await fetch('/api/launch', {
+      const res = await fetch(`/api/${name}/launch`, {
         method: 'POST',
         headers: { 'X-Launch': key },
         signal: AbortSignal.timeout(3000),

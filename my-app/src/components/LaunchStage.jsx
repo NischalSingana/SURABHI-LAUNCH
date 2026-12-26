@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FEST } from '../lib/fest';
 import { createGoldDust } from '../lib/goldDust';
+import { useAwake } from '../lib/useAwake';
+import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
+import ConsoleBar from './ConsoleBar';
 import './LaunchStage.css';
 
 const OPEN_MS = 1500; // page load: the emblem parts and shows the title
@@ -18,6 +21,16 @@ export default function LaunchStage() {
   const canvas = useRef(null);
   const meter = useRef(null);
   const percent = useRef(null);
+  const show = useRef(null); // when the launch starts, on this page's clock (performance.now). null = not yet
+
+  // Launched, on this screen or any other. A screen that opens late joins at the right moment.
+  const begin = useCallback((startAt) => {
+    if (show.current !== null || performance.now() > startAt + LAUNCH_MS + HOLD_MS) return;
+    show.current = startAt;
+    setPhase('launching');
+  }, []);
+  const { server, pressed, refused, launch, canLaunch } = useSharedLaunch('site', begin);
+  useAwake();
 
   // --join: 0 = halves apart, 1 = whole emblem. --progress: how much of the rangoli is lit.
   const setJoin = (v) => stage.current?.style.setProperty('--join', v.toFixed(4));
@@ -56,10 +69,9 @@ export default function LaunchStage() {
     const from = parseFloat(stage.current.style.getPropertyValue('--join')) || 0;
     if (calm) setJoin(1);
     let raf;
-    let start;
+    const start = show.current;
     const tick = (now) => {
-      start ??= now;
-      const t = Math.min((now - start) / LAUNCH_MS, 1);
+      const t = Math.min(Math.max((now - start) / LAUNCH_MS, 0), 1);
       const burst = Math.min(Math.max((now - start - LAUNCH_MS) / 1100, 0), 1);
       const eased = easeInOut(t);
       if (t < 1 || burst === 0) {
@@ -74,15 +86,16 @@ export default function LaunchStage() {
     };
     raf = requestAnimationFrame(tick);
     // timers, not frames: the site still opens if the tab is in the background
+    const left = start + LAUNCH_MS - performance.now();
     const done = setTimeout(() => {
       setProgress(1);
       setJoin(1);
       stage.current?.setAttribute('data-phase', 'done');
       meter.current?.setAttribute('aria-valuetext', `Opening ${FEST.host}`);
-    }, LAUNCH_MS);
+    }, left);
     const go = setTimeout(() => {
       window.location.href = FEST.url;
-    }, LAUNCH_MS + HOLD_MS);
+    }, left + HOLD_MS);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(done);
@@ -91,12 +104,10 @@ export default function LaunchStage() {
     };
   }, [phase, setProgress]);
 
-  // Coming back with the browser's Back button: show the launch page again, not a finished loader
+  // Coming back with the browser's Back button: a fresh launch page, connected again, not a finished loader
   useEffect(() => {
     const onShow = (e) => {
-      if (!e.persisted) return;
-      stage.current?.setAttribute('data-phase', 'ready');
-      setPhase('ready');
+      if (e.persisted) window.location.reload();
     };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
@@ -128,10 +139,14 @@ export default function LaunchStage() {
           <time dateTime={`${FEST.startDate}/${FEST.endDate}`}>{FEST.dates}</time>
         </p>
         <p className="title__venue">{FEST.venue}</p>
-        <button type="button" className="title__launch" onClick={() => setPhase('launching')}>
-          Launch {FEST.name}
-        </button>
+        {canLaunch && (
+          <button type="button" className="title__launch" onClick={launch} disabled={pressed}>
+            Launch {FEST.name}
+          </button>
+        )}
+        {refused && <p className="title__note" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
+      {isConsole && !launching && <ConsoleBar server={server} />}
 
       {launching && (
         <div className="finale">

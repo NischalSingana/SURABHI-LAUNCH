@@ -8,8 +8,19 @@ import { FINALE, FIRST, HIT, STEP, TL, clamp, easeBack, easeInOut, easeOut, lerp
 
 const AIR = 420;
 
+// chance, but the same chance everywhere: every screen breaks the card into the same pieces
+function dice(seed) {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let v = Math.imul(s ^ (s >>> 15), 1 | s);
+    v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
+    return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /* ---------- pieces: how each card is cut up ---------- */
-function pieces() {
+function pieces(random) {
   const data = [];
   const put = (u, v, cell, rnd) => data.push(u, v, cell[0], cell[1], ...rnd);
   // one rectangle, divided further if it has to bend; corners run anticlockwise, so the front is the front
@@ -21,7 +32,7 @@ function pieces() {
       for (const [u, v] of [[a, c], [a, d], [b, d], [a, c], [b, d], [b, c]]) put(u, v, cell, rnd);
     }
   };
-  const chance = (w = 0) => [Math.random(), Math.random(), Math.random(), w];
+  const chance = (w = 0) => [random(), random(), random(), w];
   const grid = (nx, ny) => {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) sheet(x / nx, y / ny, (x + 1) / nx, (y + 1) / ny, 1, 1, chance());
   };
@@ -29,13 +40,13 @@ function pieces() {
     const at = [];
     for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) {
       const inside = x > 0 && x < nx && y > 0 && y < ny;
-      const shift = () => (inside ? (Math.random() - 0.5) * 0.75 : 0);
+      const shift = () => (inside ? (random() - 0.5) * 0.75 : 0);
       at.push([(x + shift()) / nx, (y + shift()) / ny]);
     }
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const i = y * (nx + 1) + x;
       const [a, b, c, d] = [at[i], at[i + nx + 1], at[i + nx + 2], at[i + 1]];
-      for (const tri of Math.random() < 0.5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
+      for (const tri of random() < 0.5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
         const cell = [0, 1].map((k) => (tri[0][k] + tri[1][k] + tri[2][k]) / 3);
         const rnd = chance();
         for (const [u, v] of tri) put(u, v, cell, rnd);
@@ -234,7 +245,8 @@ export async function createScene(canvas, { calm = false } = {}) {
     posters: posters.map((p) => texture(p, small ? 640 : 0)),
   };
 
-  const { data, ranges } = pieces();
+  const random = dice(2027);
+  const { data, ranges } = pieces(random);
   const cardShape = gl.createVertexArray();
   gl.bindVertexArray(cardShape);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -246,7 +258,7 @@ export async function createScene(canvas, { calm = false } = {}) {
   const airShape = gl.createVertexArray();
   gl.bindVertexArray(airShape);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: AIR * 4 }, Math.random), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: AIR * 4 }, random), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.vertexAttribDivisor(0, 1);

@@ -195,6 +195,7 @@
   transition: background-color 0.2s ease, border-radius 0.35s ease;
 }
 .title__launch:hover { background: theme('colors.surabhi.gold'); border-radius: 2rem; }
+.title__note { max-width: 26rem; margin: 1.25rem 0 0; font-size: 1.125rem; line-height: 1.5; }
 .title__launch:active { background: #e2c27a; }
 .title__launch:focus-visible { outline: 3px solid theme('colors.surabhi.gold'); outline-offset: 4px; }
 

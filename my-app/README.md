@@ -51,7 +51,7 @@ The Dockerfile uses a multi-stage build:
 - **Production stage:** Node.js 20 Alpine running `server/index.js`
 
 Includes:
-- Both pages, `/` and `/trailer`, and the shared countdown
+- All three pages, `/`, `/trailer` and `/registrations`, and the shared countdown
 - Health check
 - Lightweight Alpine-based image
 
@@ -69,14 +69,28 @@ On very wide screens (19:10 and wider) both pages size everything from the scree
 
 Send the wall a picture in its own shape, 13:6 (for example 2600 x 1200 or 1950 x 900), and open the browser full screen. If the computer sends 16:9 and the wall stretches it to fit, everything looks about 22% too wide.
 
+## Guest and console screens
+
+All three launches run at the same moment on every screen that has that page open. The guest taps the button on a tablet, and the PC on the big screen plays along.
+
+| Launch | Guest's tablet | Team's PC (console) |
+| --- | --- | --- |
+| Website | `/` | `/?console` |
+| Trailer | `/trailer` | `/trailer?console` |
+| Registrations | `/registrations` | `/registrations?console` |
+
+- The console has no launch button. Until the launch it shows whether it is in sync and how many screens are connected, and for the trailer and registrations a "Turn on sound" button. Browsers only allow sound after a click, so press it beforehand.
+- Each launch only starts its own page: launching the website does nothing to screens on `/trailer`.
+- A screen opened or refreshed in the middle joins at the right second.
+- If the server can't be reached when the guest taps, the launch still runs on that screen, but only there.
+
+**Stopping other people from launching:** by default anyone who opens one of these pages can press its button, and it starts on every open screen. For the event, set the environment variable `LAUNCH_KEY` (letters and numbers). Then only screens opened with the key can start a launch: `/#<key>`, `/trailer#<key>`, `/registrations#<key>`. Everyone else sees the page without a button, so remove the key after the event if visitors should use the pages themselves.
+
+**How the sync works:** for each launch, `server/launch.js` remembers one thing, the moment it starts, and sends it to every screen. Each screen measures how far its own clock is from the server's (`src/lib/sync.js`) and draws the picture for the current moment. Run a single copy of the server: two copies would not know about each other.
+
 ## Trailer launch (`/trailer`)
 
 A 10-second countdown that runs at the same moment on every open screen, then goes black. The trailer itself is **not** on this site: the team plays it by hand once the screens are black.
-
-| Address | For |
-| --- | --- |
-| `/trailer` | The guest. Has the "Launch the trailer" button. |
-| `/trailer?console` | The team. Same countdown, no launch button. Shows whether it is in sync, how many screens are connected, and a "Turn on sound" button. |
 
 **What happens:** the guest clicks, the crowd of lights ignites and takes off (2.4 seconds), then 10 to 1, a burst, and black about 13.6 seconds after the start.
 
@@ -85,13 +99,31 @@ A 10-second countdown that runs at the same moment on every open screen, then go
 - Browsers only allow sound after a click, so press "Turn on sound" on the console screen beforehand.
 - If the server can't be reached when the guest clicks, the countdown still runs on that screen, but only there.
 
-**Stopping other people from launching:** by default anyone who opens `/trailer` can press the button. Set the environment variable `LAUNCH_KEY` (letters and numbers), and only `/trailer#<key>` can start it.
-
-**How the sync works:** `server/launch.js` remembers one thing, the moment the countdown starts, and sends it to every screen. Each screen measures how far its own clock is from the server's (`src/trailer/sync.js`) and draws the picture for the current moment. Run a single copy of the server: two copies would not know about each other.
-
 | File | What it does |
 | --- | --- |
 | `src/trailer/timeline.js` | Timing of every moment, shared by picture and sound |
 | `src/trailer/scene.js` | The lights (WebGL2, no libraries) |
 | `src/trailer/sound.js` | The sound, generated in the browser |
 | `src/trailer/TrailerPage.jsx` | The page: guest and team views |
+
+## Registrations launch (`/registrations`)
+
+A 38-second show that introduces the eight competitions, then opens registrations. It starts with "Open registrations" and runs on every open screen at once (see [Guest and console screens](#guest-and-console-screens)).
+
+**What happens:** eight face-down cards gather in a row. One at a time they fly up, the background becomes that competition's world, and the card turns into its poster: painted (Chitrakala), scattered into pages (Sahitya), a runway turn (Vastranaut), a film reel (Cine Carnival), a curtain (Natyaka), piano keys (Raaga), a twirl (Nrithya), smashed and slammed back (Kurukshetra). Then all eight circle the emblem as it closes, and land under "Registrations are open".
+
+- At the end, "Register now" opens `klusurabhi.in/register` and each poster opens its own page on klusurabhi.in. Unlock both there before the launch.
+- "Watch again" replays on that screen only, and only a replay can be skipped.
+- After a rehearsal, refresh the guest's tablet. The console follows a new launch by itself.
+- With "reduce motion" turned on, the posters change places without flying. Without WebGL, the page goes straight to the finished posters.
+- While developing, `__registrations(9.2)` in the browser console holds the show 9.2 seconds after the click.
+
+| File | What it does |
+| --- | --- |
+| `src/registrations/competitions.js` | Names, kinds and lines, in order |
+| `src/registrations/timeline.js` | Timing of every moment, shared by picture, words and sound |
+| `src/registrations/layout.js` | Where the cards go on any screen |
+| `src/registrations/scene.js`, `shaders.js` | The picture (WebGL2, no libraries) |
+| `src/registrations/letters.js` | How each name comes in |
+| `src/registrations/sound.js` | The sound, generated in the browser |
+| `public/competitions/` | The 2027 posters, from klusurabhi.in/competitions |

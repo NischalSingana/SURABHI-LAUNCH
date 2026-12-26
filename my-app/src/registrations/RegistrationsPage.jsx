@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ConsoleBar from '../components/ConsoleBar';
 import { FEST } from '../lib/fest';
+import { useAwake } from '../lib/useAwake';
+import { isConsole, useSharedLaunch } from '../lib/useSharedLaunch';
 import { COMPETITIONS, posterOf } from './competitions';
 import { layout } from './layout';
 import { LETTERS } from './letters';
@@ -23,14 +26,19 @@ function nameSize(name, width, max) {
 export default function RegistrationsPage() {
   const [phase, setPhase] = useState('waiting');
   const [act, setAct] = useState(-1);
+  const [drawn, setDrawn] = useState(false); // the canvas is ready
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  const [soundOn, setSoundOn] = useState(false);
+  const [replay, setReplay] = useState(false); // "Watch again" plays on this screen only
   const page = useRef(null);
   const canvas = useRef(null);
   const words = useRef(null);
   const scene = useRef(null);
   const ready = useRef(null);
   const audio = useRef(null);
-  const show = useRef({ phase: 'waiting', startAt: 0, bareAt: Infinity });
+  const speaker = useRef(null);
+  // shared: following the launch on every screen, not a replay
+  const show = useRef({ phase: 'waiting', startAt: 0, bareAt: Infinity, shared: false, heard: false });
   const L = layout(size.w, size.h);
 
   const go = useCallback((next) => {
@@ -38,26 +46,44 @@ export default function RegistrationsPage() {
     setPhase(next);
   }, []);
 
-  // Browsers only allow sound that is asked for directly in a click
-  const openSound = useCallback(() => {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    audio.current?.close();
-    audio.current = Ctx ? new Ctx() : null;
-    audio.current?.resume().catch(() => {});
+  // From wherever the show is now. Each showing has its own volume, so a replay can silence the one before.
+  const playSound = useCallback(() => {
+    const s = show.current;
+    const ctx = audio.current;
+    if (s.heard || s.phase !== 'show' || ctx?.state !== 'running') return;
+    s.heard = true;
+    speaker.current = ctx.createGain();
+    speaker.current.connect(ctx.destination);
+    schedule(ctx, (performance.now() - s.startAt) / 1000, speaker.current);
   }, []);
 
+  // Browsers only allow sound after a click or key press on this screen
+  const unlockSound = useCallback(() => {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audio.current ??= new Ctx();
+    audio.current.resume().then(() => {
+      setSoundOn(true);
+      playSound();
+    }).catch(() => {});
+  }, [playSound]);
+
   useEffect(() => {
-    document.title = `${FEST.name} | Registrations`;
+    document.title = `${FEST.name} | Registrations${isConsole ? ' (console)' : ''}`;
+    window.addEventListener('pointerdown', unlockSound);
+    window.addEventListener('keydown', unlockSound);
     const onSize = () => setSize({ w: page.current.clientWidth, h: page.current.clientHeight });
     onSize();
     const watch = new ResizeObserver(onSize);
     watch.observe(page.current);
     return () => {
       watch.disconnect();
+      window.removeEventListener('pointerdown', unlockSound);
+      window.removeEventListener('keydown', unlockSound);
       audio.current?.close();
       audio.current = null;
     };
-  }, []);
+  }, [unlockSound]);
 
   // Drawing. The moment shown always comes from the clock, never from counting frames.
   useEffect(() => {
@@ -105,7 +131,10 @@ export default function RegistrationsPage() {
       .then((s) => {
         if (gone) return s.destroy();
         scene.current = s;
-        page.current.dataset.drawn = '';
+        // draw one moment of everything while the canvas is still invisible, so nothing is new to the graphics card later
+        const box = canvas.current;
+        for (let i = 0; i <= 8; i++) s.draw(0, startOf(i) + 0.9, layout(box.clientWidth, box.clientHeight));
+        setDrawn(true);
         raf = requestAnimationFrame(tick);
       })
       .catch((e) => console.error('The show could not start', e));
@@ -129,37 +158,52 @@ export default function RegistrationsPage() {
     };
   }, [go]);
 
-  // The end comes on time even if this tab is in the background and not drawing
+  // startAt is on this page's own clock. The end comes on time even if this tab is in the background.
   const end = useRef(0);
-  const run = useCallback((at) => {
-    show.current.startAt = performance.now() - at * 1000;
-    show.current.bareAt = Infinity;
+  const run = useCallback((startAt) => {
+    const s = show.current;
+    Object.assign(s, { startAt, bareAt: Infinity, heard: false });
     clearTimeout(end.current);
     end.current = setTimeout(() => {
-      show.current.bareAt = performance.now() + 400; // after the links have faded in
+      s.bareAt = performance.now() + 400; // after the links have faded in
+      s.shared = false;
       go('open');
-    }, (END - at) * 1000);
-    if (audio.current) schedule(audio.current, at);
+    }, startAt + END * 1000 - performance.now());
+    speaker.current?.disconnect();
+    speaker.current = null;
     go('show');
-  }, [go]);
+    playSound();
+  }, [go, playSound]);
   useEffect(() => () => clearTimeout(end.current), []);
 
-  const start = async () => {
-    openSound();
-    await ready.current;
-    if (scene.current) run(0);
-    else go('open'); // no WebGL: straight to the eight competitions
-  };
-  const jump = (at) => {
-    openSound();
-    run(at);
+  // Launched, on this screen or any other. A finished page stays as it is for visitors reading it,
+  // but the team's screen always follows, so a rehearsal can't leave it behind.
+  const begin = useCallback(async (startAt) => {
+    const s = show.current;
+    if (s.shared || (s.phase !== 'waiting' && !isConsole) || performance.now() > startAt + END * 1000) return;
+    s.shared = true;
+    await ready.current; // opened late, and the posters are still loading: join as soon as they are here
+    setReplay(false);
+    if (scene.current) run(startAt);
+    else { // no WebGL: straight to the eight competitions
+      s.shared = false;
+      go('open');
+    }
+  }, [go, run]);
+  const { server, pressed, refused, launch, canLaunch } = useSharedLaunch('registrations', begin);
+  useAwake();
+
+  const again = (at) => {
+    show.current.shared = false;
+    setReplay(true);
+    run(performance.now() - at * 1000);
   };
 
   const c = act >= 0 && phase === 'show' ? COMPETITIONS[act] : null;
   const place = act >= 0 ? L.words(act) : null;
 
   return (
-    <main ref={page} className="reg" data-phase={phase} data-upright={L.upright || undefined}>
+    <main ref={page} className="reg" data-phase={phase} data-drawn={drawn || undefined} data-upright={L.upright || undefined}>
       <canvas ref={canvas} className="reg__canvas" aria-hidden="true" />
 
       <div className="reg__card reg__card--open" inert={phase !== 'waiting'} style={{ height: L.deck(0).y - L.deck(0).h * 0.56 }}>
@@ -168,8 +212,10 @@ export default function RegistrationsPage() {
           <img src="/brand/wordmark-2027.webp" alt={`${FEST.name}, ${FEST.tagline}`} width={1500} height={436} />
         </h1>
         <p className="reg__line">Eight competitions</p>
-        <button type="button" className="reg__button" onClick={start}>Open registrations</button>
+        {canLaunch && <button type="button" className="reg__button" onClick={launch} disabled={pressed}>Open registrations</button>}
+        {refused && <p className="reg__when" role="alert">This link can’t start the launch. Open the guest link you were given.</p>}
       </div>
+      {isConsole && phase === 'waiting' && <ConsoleBar server={server} soundOn={soundOn} onSound={unlockSound} />}
 
       {c && (
         <div
@@ -190,7 +236,7 @@ export default function RegistrationsPage() {
           {c.line && <p className="reg__about">{c.line}</p>}
         </div>
       )}
-      {phase === 'show' && <button type="button" className="reg__skip" style={c ? { color: c.ink } : undefined} onClick={() => jump(HIT)}>Skip</button>}
+      {phase === 'show' && replay && <button type="button" className="reg__skip" style={c ? { color: c.ink } : undefined} onClick={() => again(HIT)}>Skip</button>}
       <p className="reg__status" role="status">{phase === 'open' ? 'Registrations are open' : c ? `${c.name}, ${c.kind}` : ''}</p>
 
       {phase === 'open' && (
@@ -203,7 +249,7 @@ export default function RegistrationsPage() {
             <p className="reg__when">{FEST.dates}, {FEST.venue}</p>
             <div className="reg__actions">
               <a className="reg__button" href={`${FEST.url}/register`}>Register now</a>
-              <button type="button" className="reg__again" onClick={() => jump(0)}>Watch again</button>
+              {drawn && <button type="button" className="reg__again" onClick={() => again(0)}>Watch again</button>}
             </div>
           </div>
           <ul className="reg__posters" aria-label="Competitions">

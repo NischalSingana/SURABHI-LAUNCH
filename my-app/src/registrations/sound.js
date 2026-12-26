@@ -5,8 +5,9 @@ import { BEAT, FINALE, FIRST, HIT, STEP, TL, startOf } from './timeline';
 const SA = 146.83; // D: everything is tuned to this
 const NOTES = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3]; // Raga Bhoopali
 
-/** at: where the show is right now, in seconds. Anything already past is left out. */
-export function schedule(ctx, at) {
+/** at: where the show is right now, in seconds (negative = it has not started yet). Anything already past
+    is left out. to: where the sound goes, so it can be cut off. */
+export function schedule(ctx, at, to = ctx.destination) {
   const zero = ctx.currentTime - at;
   const due = (when) => zero + when >= ctx.currentTime;
 
@@ -15,7 +16,7 @@ export function schedule(ctx, at) {
   out.ratio.value = 6;
   const master = ctx.createGain();
   master.gain.value = 0.7;
-  out.connect(master).connect(ctx.destination);
+  out.connect(master).connect(to);
 
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const samples = noise.getChannelData(0);
